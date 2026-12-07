@@ -1,0 +1,859 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Demo · CleanPolicy</title>
+<script>try{document.documentElement.dataset.theme=localStorage.getItem("cp-theme")==="light"?"light":"dark"}catch(e){document.documentElement.dataset.theme="dark"}</script>
+<link rel="stylesheet" href="site.css">
+<style>
+.top{padding-block:18px 14px}
+.top h1{font-size:40px;line-height:1.05}
+.top .lede{line-height:1.5;margin:8px 0 0;max-width:68ch}
+.bar1{display:flex;flex-wrap:wrap;align-items:stretch;justify-content:space-between;gap:12px 24px;margin-top:14px}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));flex:1 1 480px;max-width:600px;list-style:none;margin:0;padding:0;border:1px solid var(--line2);border-radius:var(--rb);overflow:hidden}
+.steps li+li{border-left:1px solid var(--line2)}
+.stepb{width:100%;height:100%;display:flex;align-items:center;gap:12px;min-height:46px;padding:6px 14px;border:0;background:transparent;color:var(--mute);font:500 15px/1.25 var(--text);cursor:pointer;text-align:left;transition:background .15s,color .15s}
+.stepb b{font:500 13px var(--mono);color:var(--mute)}
+.stepb:hover{color:var(--ink);background:var(--raise)}
+.stepb[aria-current=step]{background:var(--ink);color:var(--bg);font-weight:600}
+.stepb[aria-current=step] b{color:var(--bg)}
+.pick{display:flex;align-items:center;gap:12px}
+.pick label{font:400 13px var(--mono);color:var(--mute);white-space:nowrap}
+.sel{position:relative;display:block}
+.sel::after{content:"";position:absolute;right:14px;top:50%;width:6px;height:6px;border-right:1.5px solid var(--ink2);border-bottom:1.5px solid var(--ink2);transform:translateY(-70%) rotate(45deg);pointer-events:none}
+select{appearance:none;-webkit-appearance:none;font:500 15px var(--text);min-height:46px;padding:8px 38px 8px 14px;border-radius:var(--rb);border:1px solid var(--line2);background:var(--panel);color:var(--ink);max-width:100%;cursor:pointer}
+select:hover{border-color:var(--ink)}
+.stage{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(340px,1fr);grid-template-areas:"hd sd" "tx sd" "cv sd" "ky sd" ". sd";grid-template-rows:auto auto auto auto 1fr;column-gap:16px;row-gap:0;align-items:start}
+.gp{background:var(--panel);border:1px solid var(--line);border-block:0;align-self:stretch}
+.ghd{grid-area:hd;border-top:1px solid var(--line);border-radius:var(--r) var(--r) 0 0}
+.gtx{grid-area:tx;padding:14px 16px 0}
+.gcv{grid-area:cv;padding:0 16px}
+.gky{grid-area:ky;padding:0 16px 16px;border-bottom:1px solid var(--line);border-radius:0 0 var(--r) var(--r)}
+#side{display:flex;flex-direction:column}
+#side{grid-area:sd;align-self:start}
+@media(max-width:960px){
+/* phones and tablets: the move buttons sit right under the grid; the key and the meters follow them */
+.stage{grid-template-columns:minmax(0,1fr);grid-template-areas:"hd" "tx" "cv" "sd" "ky";grid-template-rows:auto}
+.gcv{padding-bottom:14px;border-bottom:1px solid var(--line);border-radius:0 0 var(--r) var(--r)}
+.gky{background:none;border:0;padding:0}
+#side{margin-top:12px}
+#meters{order:2;border-bottom:0;border-top:1px solid var(--line)}
+.cap{min-height:0}
+.meter .sub{display:none}
+.meter strong{font-size:24px}}
+@media(max-width:600px){.gtx,.gcv{padding-inline:12px}.gky{padding-inline:0}.ghd{padding-inline:12px}#ctrl{padding-inline:12px}.meter{padding-inline:12px}}
+@media(max-width:600px){.top h1{font-size:34px}.pick{flex:1 1 100%;flex-wrap:wrap;gap:6px 12px}select{font-size:14px;padding-left:12px}.pick label{flex:1 1 100%}.pick .sel,.pick select{flex:1;width:100%}.stepb{flex-direction:column;align-items:flex-start;gap:2px;padding:8px 10px;font-size:14px}}
+.phead{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 16px;min-height:46px;padding:0 16px;border-bottom:1px solid var(--line)}
+.phead .label{margin:0}
+.say{font:400 13px/1.4 var(--mono);color:var(--mute);margin:0 0 6px}
+.cap{font:600 22px/1.25 var(--display);letter-spacing:-.02em;color:var(--ink);margin:0 0 14px;min-height:2.5em;max-width:48ch;text-wrap:pretty}
+@media(max-width:600px){.cap{min-height:0;font-size:20px}}
+.tog{display:inline-flex;align-items:center;gap:10px;min-height:44px;font:500 14px var(--text);color:var(--ink);cursor:pointer}
+.tog input{appearance:none;-webkit-appearance:none;width:18px;height:18px;margin:0;border:1px solid var(--line2);border-radius:var(--rb);background:transparent;cursor:pointer;flex:none}
+.tog input:checked{border-color:var(--ink);padding:3px;background:var(--ink);background-clip:content-box}
+.tog:hover input{border-color:var(--ink)}
+#cv{display:block;width:100%;height:170px}
+.key{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:12px;font:400 13px var(--mono);color:var(--mute)}
+.key i{display:inline-block;width:10px;height:10px;margin-right:7px;vertical-align:-1px}
+.key i.tri{clip-path:polygon(0 0,0 100%,100% 100%)}
+[data-theme=light] .key i.cel{outline:1px solid var(--line2);outline-offset:-1px}
+.expl{margin:12px 0 0;font-size:14px;color:var(--mute);max-width:80ch}
+#meters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-bottom:1px solid var(--line)}
+#meters>div+div{border-left:1px solid var(--line)}
+.meter{padding:12px 16px}
+.meter .mt{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px}
+.meter .label{color:var(--mute);white-space:nowrap}
+.meter strong{font:500 28px/1 var(--mono);letter-spacing:-.03em;font-variant-numeric:tabular-nums;color:var(--ink)}
+.meter strong.hid{font-size:15px;letter-spacing:0;color:var(--mute);font-weight:400}
+.track{height:2px;background:var(--line);margin-top:12px;position:relative}
+.track i{position:absolute;left:0;top:0;bottom:0;display:block;transition:width .5s}
+.meter .sub{font:400 13px var(--mono);color:var(--mute);margin:6px 0 0}
+#ctrl{display:flex;flex-direction:column;gap:10px;padding:14px 16px 16px}
+.seq{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;list-style:none;margin:0;padding:0;font:400 13px/1.5 var(--mono);color:var(--ink2);min-height:20px}
+.seq li{display:inline-flex;gap:6px;align-items:baseline}
+.seq li+li::before{content:"→";color:var(--mute);margin-right:2px}
+.seq li span{color:var(--mute)}
+.seq .now{color:var(--agent)}
+.seq .now span{color:var(--agent)}
+.seq .none{color:var(--mute)}
+.note{font:400 13px var(--mono);color:var(--mute);margin:0}
+.result{font-size:15px;margin:0;color:var(--ink2)}
+.result b{font-family:var(--mono);font-weight:500;color:var(--ink)}
+.moves{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:var(--rb);overflow:hidden}
+.mv{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:1px;min-height:52px;padding:8px 12px;border:0;background:var(--panel);color:var(--ink);font:600 14px/1.3 var(--text);text-align:left;cursor:pointer;transition:background .15s}
+.mv small{font:400 13px/1.3 var(--text);color:var(--mute)}
+.mv:hover:not(:disabled){background:var(--raise)}
+.mv:disabled{cursor:not-allowed;color:var(--line2)}
+.mv:disabled small{color:var(--line2)}
+#ctrl .btns{margin-top:0;gap:8px}
+.btn.primary:disabled{background:transparent;border-color:var(--line2);color:var(--mute);opacity:1}
+#ctrl .btns .btn{flex:1 1 auto}
+.rank{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px 14px;align-items:center;font-size:14px;color:var(--ink2)}
+.rank .track{margin:0}
+.rank b{font:500 16px var(--mono);font-variant-numeric:tabular-nums;text-align:right;color:var(--ink)}
+.rank .ag{color:var(--agent)}
+.whose{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:1px;background:var(--line2);border:1px solid var(--line2);border-radius:var(--rb);overflow:hidden}
+.whose button{min-height:44px;padding:4px 8px;line-height:1.25;border:0;background:var(--panel);color:var(--mute);font:500 14px var(--text);cursor:pointer}
+.whose button:hover{color:var(--ink);background:var(--raise)}
+.whose button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:600}
+.below{padding-block:16px 56px;display:flex;flex-direction:column;gap:16px}
+.below h2{margin-bottom:8px}
+.board{margin-top:8px}
+.board td small{display:block;font:400 13px/1.45 var(--mono);color:var(--mute);white-space:normal;max-width:40ch;margin-top:2px}
+.board td{white-space:nowrap;font-family:var(--mono);font-size:15px;vertical-align:top}
+.board td:first-child{white-space:normal;font-family:var(--text);min-width:13em}
+.board td:first-child b{font-weight:600}
+.board tr.ag td:first-child b{color:var(--agent)}
+.board .tot{font-weight:500;color:var(--ink2)}
+.board tr.lead .tot{color:var(--ink)}
+.board .tot.neg{color:var(--prob)}
+.board .lead-m{display:inline-block;margin-left:8px;font:400 13px var(--mono);color:var(--mute)}
+.c-neg{color:var(--prob)!important}
+#zoomBox{padding:0}
+details>summary{cursor:pointer;font:600 18px var(--display);letter-spacing:-.01em;min-height:44px;padding:14px 18px;display:flex;align-items:center;gap:10px;list-style:none}
+#zoomBox>p,#zoomBox>.scroll{margin-inline:18px}#zoomBox>.scroll{margin-bottom:18px}
+details>summary::-webkit-details-marker{display:none}
+details>summary::before{content:"+";font:400 18px var(--mono);color:var(--mute);width:14px}
+details[open]>summary::before{content:"−"}
+details .scroll{margin-top:8px}
+#zoom td{white-space:nowrap;font-family:var(--mono);font-size:14px}
+#zoom td:first-child{color:var(--mute)}
+#zoom td .t{display:block;font-size:13px;color:var(--mute)}
+#zoom td[class^="st-"]:not(:first-child)::before{content:"";display:inline-block;width:7px;height:7px;margin-right:7px;vertical-align:1px;background:var(--cell)}
+#zoom td.st-m{color:var(--mute)}
+#zoom td.st-m::before{background:transparent!important;border:1px solid var(--line2);width:5px;height:5px}
+#zoom td.st-f,#zoom td.st-r,#zoom td.st-u{color:var(--prob)}
+#zoom td.st-f::before,#zoom td.st-r::before,#zoom td.st-u::before{background:var(--prob)}
+#zoom td.st-g{color:var(--fix)}#zoom td.st-g::before{background:var(--fix)}
+#zoom td.st-d{color:var(--dmg)}#zoom td.st-d::before{background:var(--dmg)}
+#zoom td.st-x,#zoom td.st-k{color:var(--mute);text-decoration:line-through;opacity:.6}
+.tgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:24px 40px;margin-top:8px}
+.think h3{margin:0 0 10px}
+.think .small{margin:0 0 10px}
+.hbar{display:grid;grid-template-columns:minmax(0,14em) minmax(0,1fr) 3.6em;gap:4px 12px;align-items:center;min-height:24px;font-size:14px;color:var(--ink2)}
+.hbar .b{height:2px;background:var(--line);position:relative}
+.hbar .b i{position:absolute;top:-2px;bottom:-2px;background:var(--mute)}
+.hbar span:last-child{text-align:right;font:400 13px var(--mono);font-variant-numeric:tabular-nums}
+.hbar.on{color:var(--agent);font-weight:600}
+.hbar.on .b i{background:var(--agent)}
+.parts{display:flex;flex-wrap:wrap;gap:1px;background:var(--line);border:1px solid var(--line);border-radius:var(--rb);overflow:hidden;margin-top:4px}
+.parts div{flex:1 1 130px;background:var(--panel);padding:10px 12px;font:400 13px var(--mono);color:var(--mute)}
+.parts b{display:block;margin-top:4px;font:500 22px var(--mono);color:var(--ink);font-variant-numeric:tabular-nums}
+.parts div:first-child b{color:var(--agent)}
+.qmini{display:flex;flex-direction:column;gap:2px;border-top:1px solid var(--line);padding-top:2px}
+.qhd{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:0 12px}
+.qmini .hbar{min-height:21px;grid-template-columns:minmax(0,13em) minmax(0,1fr) 3.4em}
+.lnk{align-self:flex-start;min-height:44px;padding:0;border:0;background:none;color:var(--ink);font:500 14px var(--text);text-decoration:underline;text-decoration-color:var(--line2);text-underline-offset:4px;cursor:pointer}
+.lnk:hover{text-decoration-color:var(--ink)}
+.keys{font:400 13px var(--mono);color:var(--mute);margin:0;max-width:none}
+
+.vbar{padding-top:18px}
+.views{display:inline-grid;grid-template-columns:1fr 1fr;border:1px solid var(--line2);border-radius:var(--rb);overflow:hidden}
+.views button{min-height:44px;padding:8px 22px;border:0;background:transparent;color:var(--mute);font:500 15px var(--text);cursor:pointer}
+.views button+button{border-left:1px solid var(--line2)}
+.views button:hover{color:var(--ink);background:var(--raise)}
+.views button[aria-selected=true]{background:var(--ink);color:var(--bg);font-weight:600}
+.say,.key,.note,.keys,.seq,.meter .sub,.pick label{font-size:14px}
+.howto{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;margin-top:16px}
+.howto div{background:var(--panel);padding:14px 16px}
+.howto b{display:block;font:600 15px var(--display);color:var(--ink);margin-bottom:4px}
+.howto p{margin:0;font-size:14px;line-height:1.5;color:var(--ink2)}
+@media(max-width:760px){.howto{grid-template-columns:1fr}.views{display:grid;width:100%}}
+.tech{display:grid;grid-template-columns:200px minmax(0,1fr);gap:40px;padding-block:24px 64px}
+.toc{position:sticky;top:84px;align-self:start;display:flex;flex-direction:column;gap:2px;font:400 14px var(--text)}
+.toc a{color:var(--mute);text-decoration:none;padding:6px 10px;border-left:2px solid var(--line)}
+.toc a:hover{color:var(--ink);border-left-color:var(--ink)}
+.tbody{display:flex;flex-direction:column;gap:40px;min-width:0}
+.tbody section{scroll-margin-top:84px}
+.tbody h2{margin:0 0 6px}
+.tbody h3{margin:22px 0 8px;font-size:17px}
+.tbody p,.tbody li{font-size:15px;line-height:1.6;color:var(--ink2);max-width:78ch}
+.tbody ul{margin:6px 0 0;padding-left:20px}
+.tt{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}
+.tt th{text-align:left;font:500 13px var(--mono);color:var(--mute);padding:8px 10px;border-bottom:1px solid var(--line2);white-space:nowrap}
+.tt td,.tt th{text-align:left}
+.tt td{padding:8px 10px;border-bottom:1px solid var(--line);color:var(--ink2);vertical-align:top}
+.tt td.n,.tt th.n,.tt tr td.n{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+.tt tr.hl td{color:var(--ink);font-weight:600}
+.tt tr.hl td:first-child{color:var(--agent)}
+.tt code,.tbody code{font:400 13px var(--mono);color:var(--ink)}
+.tt .grp td{font:500 13px var(--mono);color:var(--mute);padding-top:14px;border-bottom:0}
+.eq{font:400 15px/1.7 var(--mono);color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:14px 18px;overflow-x:auto;white-space:pre;margin-top:10px}
+.cards{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;margin-top:10px}
+.cards div{background:var(--panel);padding:14px 16px}
+.cards b{display:block;font:500 26px var(--mono);color:var(--ink);letter-spacing:-.02em}
+.cards span{font-size:14px;color:var(--mute)}
+.ok{color:var(--fix)}.no{color:var(--prob)}
+@media(max-width:900px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.cards div:last-child:nth-child(odd){grid-column:span 2}.tt td:first-child{min-width:9.5em}.tech{grid-template-columns:1fr;gap:16px}.toc{position:static;flex-direction:row;flex-wrap:wrap}.toc a{border-left:0;border-bottom:2px solid var(--line)}}
+/* uniform type: sans for words, mono only for numbers and code */
+.label,.meter .label,.pick label,.tt th,th,.say,.note,.keys,.key,.seq,.meter .sub,.board td small,.parts div{font-family:var(--text)!important;letter-spacing:0}
+.label,.meter .label,.pick label,.tt th,.board th,#zoom th,.phead .label{font-size:11.5px!important;font-weight:600!important;letter-spacing:.08em!important;text-transform:uppercase;color:var(--mute)}
+.say,.note,.keys,.key,.seq,.meter .sub{font-size:14px!important}
+.seq{color:var(--ink2)}
+.steps .stepb b{font:600 12px var(--mono);letter-spacing:0}
+.meter strong,.rank b,.parts b,.tt td.n,.board td:not(:first-child){font-family:var(--mono)}
+/* rhythm and surfaces */
+:root{--r:12px;--rb:8px}
+.panel,.gp,.howto,.cards,.eq,.views,.steps,.moves,.whose,select{box-shadow:inset 0 1px 0 rgba(255,255,255,.035)}
+[data-theme=light] .panel,[data-theme=light] .howto,[data-theme=light] .cards,[data-theme=light] .eq{box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.eyebrow{font:600 12px/1 var(--text);letter-spacing:.12em;text-transform:uppercase;color:var(--mute);margin:0 0 14px;display:flex;align-items:center;gap:10px}
+.eyebrow::before{content:"";width:18px;height:2px;background:var(--agent)}
+.top{padding-block:28px 18px}
+.top h1{font-size:clamp(32px,4vw,46px);letter-spacing:-.035em}
+.vbar{padding-top:22px}
+.views{background:var(--panel)}
+.views button{padding:9px 24px;font-size:14px}
+.below{gap:14px}
+.howto{margin-top:14px}
+.howto b{font:600 11.5px/1.3 var(--text);letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin-bottom:6px}
+.howto p{font-size:14.5px;color:var(--ink)}
+/* technical page */
+.tbody{counter-reset:sec}
+.tbody section>h2{counter-increment:sec;display:flex;align-items:baseline;gap:14px;padding-bottom:12px;border-bottom:1px solid var(--line);margin-bottom:14px}
+.tbody section>h2::before{content:counter(sec,decimal-leading-zero);font:500 14px var(--mono);color:var(--agent);letter-spacing:0}
+.tbody h3{font-size:16px;margin:26px 0 8px}
+.tbody .scroll{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:2px 10px 4px;box-shadow:inset 0 1px 0 rgba(255,255,255,.035)}
+.tt{margin:0}
+.tt tr:last-child td{border-bottom:0}
+.tt tbody tr:hover td{background:var(--raise)}
+.toc{gap:0}
+.toc a{font-size:14px;padding:7px 12px}
+.cards b{font-size:30px;margin-bottom:4px}
+.tbody p>b:only-child{font:600 11.5px var(--text);letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.meter strong.hid{font-family:var(--text)!important;font-size:14px}
+.tt .grp td{font:600 11.5px var(--text);letter-spacing:.08em;text-transform:uppercase;color:var(--agent)}
+.tt td small{display:block;margin-top:2px;font-size:12.5px;color:var(--mute)}
+.tt td:first-child{min-width:10em}
+.tbody .scroll+p,.tbody .scroll+ul{margin-top:12px}
+.whose{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+.why{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:var(--rb);padding:10px 12px;gap:4px}
+.why .note{margin-bottom:4px}
+.why div{display:flex;justify-content:space-between;gap:12px;font-size:14px;color:var(--ink2)}
+.why b{font:500 14px var(--mono);font-variant-numeric:tabular-nums;color:var(--ink)}
+.why .sum{border-top:1px solid var(--line);padding-top:6px;margin-top:2px;color:var(--ink);font-weight:600}
+</style>
+</head>
+<body data-page="demo" data-standalone>
+<main>
+<section class="wrap vbar"><div class="views" role="tablist" aria-label="Page view">
+  <button role="tab" id="vDemo" aria-selected="true" aria-controls="paneDemo" type="button">Interactive demo</button>
+  <button role="tab" id="vTech" aria-selected="false" aria-controls="paneTech" type="button">Technical details</button>
+</div></section>
+<div id="paneDemo" role="tabpanel" aria-labelledby="vDemo">
+<section class="wrap top" aria-labelledby="ttl">
+  <p class="eyebrow">CS 654 Reinforcement Learning, Group 10</p>
+  <h1 id="ttl">Clean a damaged table, then compare with the agent</h1>
+  <p class="lede" id="lede"></p>
+  <div class="bar1">
+    <ol class="steps" aria-label="Demo steps">
+      <li><button class="stepb" id="s1" type="button"><b>01</b>Your turn</button></li>
+      <li><button class="stepb" id="s2" type="button"><b>02</b>Watch the agent</button></li>
+      <li><button class="stepb" id="s3" type="button"><b>03</b>Reveal the truth</button></li>
+    </ol>
+    <div class="pick"><label for="scn">Change the dirt</label><span class="sel"><select id="scn"></select></span></div>
+  </div>
+</section>
+
+<section class="wrap" aria-label="The table and the controls">
+  <div class="stage">
+    <div class="gp ghd phead">
+      <p class="label" id="gsub"></p>
+      <label class="tog" for="xray"><input type="checkbox" id="xray"> X-ray: show the truth</label>
+    </div>
+    <div class="gp gtx">
+      <p class="say" id="say"></p>
+      <p class="cap" id="cap" aria-live="polite"></p>
+    </div>
+    <div class="gp gcv">
+      <canvas id="cv" role="img" aria-label="Every value of the table drawn as a small square"></canvas>
+    </div>
+    <div class="gp gky"><div class="key" id="key" aria-label="Color key"></div></div>
+    <div class="panel" id="side">
+      <div id="meters"></div>
+      <div id="ctrl"></div>
+    </div>
+  </div>
+  <div class="howto">
+    <div><b>The picture</b><p>Each column of squares is one patient; each square is one measurement.</p></div>
+    <div><b>Looks clean</b><p>What any automatic checker would report. It cannot see the hidden correct values.</p></div>
+    <div><b>True score, out of 100</b><p>How much damage was really undone, minus penalties for changing correct values and losing patients. The agent never sees the true values; we use them only for the X-ray.</p></div>
+  </div>
+</section>
+
+<section class="wrap below" aria-label="Details">
+  <div class="panel pad" id="board" hidden></div>
+  <div class="panel pad think" id="think" hidden></div>
+  <details class="panel" id="zoomBox">
+    <summary>See real values</summary>
+    <p class="small" id="zsub"></p>
+    <div class="scroll"><table id="zoom"></table></div>
+  </details>
+  <p class="keys">Keys: arrow keys step through the agent's moves, X switches X-ray on or off, R restarts.</p>
+</section>
+</div>
+<div id="paneTech" role="tabpanel" aria-labelledby="vTech" hidden>
+<div class="wrap tech">
+<nav class="toc" aria-label="Technical sections">
+  <a href="#t-overview">Overview</a><a href="#t-mdp">The MDP</a><a href="#t-agents">Agents and training</a>
+  <a href="#t-data">Data and protocol</a><a href="#t-metrics">How we grade</a><a href="#t-results">Results</a>
+  <a href="#t-demo">About this demo</a><a href="#t-run">Run it yourself</a><a href="#t-limits">Limitations</a>
+</nav>
+<div class="tbody">
+
+<section id="t-overview"><h2>Overview</h2>
+<p>CleanPolicy treats data cleaning as a sequence of decisions: which repair to apply next, in what order, and when to stop. We model this as a Markov decision process and train reinforcement-learning agents (tabular Q-learning, DQN, Double DQN, Dueling DQN) to learn a cleaning policy. Every policy is then graded on held-out test tables against a hidden answer key that the agents never see.</p>
+<div class="cards">
+  <div><b>19</b><span>state features, all in [0, 1]</span></div>
+  <div><b>13</b><span>actions: 12 cleaning moves + Stop</span></div>
+  <div><b>4</b><span>RL agents, written in NumPy</span></div>
+  <div><b>76</b><span>trained models (38 per dataset)</span></div>
+  <div><b>100</b><span>held-out test tables (Adult 58, Breast Cancer 42)</span></div>
+</div></section>
+
+<section id="t-mdp"><h2>The MDP</h2>
+<h3>State: what the agent observes</h3>
+<p>A summary of the current table, never the true values. The nine defect rates are multiplied by 4 and clipped to [0, 1] so that small rates are visible.</p>
+<div class="scroll"><table class="tt" id="tObs"></table></div>
+<h3>Actions</h3>
+<p>Invalid actions are masked (nothing to act on, not applicable to the column types, or already used twice).</p>
+<div class="scroll"><table class="tt" id="tAct"></table></div>
+<h3>Reward: observable signals only</h3>
+<div class="eq">r = α·ΔQ + β·ΔF1 − λ·L − c</div>
+<div class="scroll"><table class="tt">
+<tr><th>Term</th><th>Meaning</th></tr>
+<tr><td><code>ΔQ</code></td><td>Change in proxy quality (missing values, range, domain and cross-field rules, duplicates), scaled by the starting defect level.</td></tr>
+<tr><td><code>ΔF1</code></td><td>Change in validation macro-F1 of a logistic regression trained on the current table and scored on a trusted clean validation sample; scaled by 0.05 and clipped to [−1, 1].</td></tr>
+<tr><td><code>L</code></td><td>Over-cleaning penalty: changes to cells that looked clean, rows dropped for reasons other than duplication, and distribution shift. Fixing an obviously wrong value is not penalized.</td></tr>
+<tr><td><code>c</code></td><td>Cost per step.</td></tr>
+</table></div>
+<p>Weights are chosen on validation data: one short DQN run per candidate in a grid of five, scored by mean validation J. The test tables are never used.</p>
+<div class="scroll"><table class="tt" id="tW"></table></div>
+<h3>Episode</h3>
+<ul><li>At most 6 steps, discount γ = 0.99; the episode ends when the agent chooses Stop or the step limit is reached.</li>
+<li>Each cleaning move can be used at most twice.</li>
+<li>The observation summarizes the table, so the problem is only partly Markov.</li></ul>
+</section>
+
+<section id="t-agents"><h2>Agents and training</h2>
+<div class="eq">DQN target          y = r + γ · max<sub>a′ valid</sub> Q<sub>target</sub>(s′, a′)
+Double DQN target   y = r + γ · Q<sub>target</sub>(s′, argmax<sub>a′ valid</sub> Q(s′, a′))
+Dueling head        Q(s, a) = V(s) + A(s, a) − mean<sub>a</sub> A(s, a)
+Tabular Q           Q(s, a) ← Q(s, a) + α · (r + γ · max<sub>a′ valid</sub> Q(s′, a′) − Q(s, a))</div>
+<p>The maximum in every target runs over <b>valid</b> next actions only (masked Bellman target); this is unit-tested.</p>
+<div class="scroll"><table class="tt">
+<tr><th>Setting</th><th>Value</th></tr>
+<tr><td>Network</td><td>19 → 128 → 128 → 13, ReLU</td></tr>
+<tr><td>Optimizer / loss</td><td>Adam (learning rate 0.001, gradient-norm clip 10), Huber loss (δ = 1)</td></tr>
+<tr><td>Replay buffer / batch</td><td>50,000 transitions / 64, learning starts after 200 transitions</td></tr>
+<tr><td>Target network</td><td>synced every 200 updates</td></tr>
+<tr><td>Exploration</td><td>ε-greedy over valid actions, 1.0 → 0.05 over 1,440 steps</td></tr>
+<tr><td>Tabular Q-learning</td><td>3 bins for 7 features plus the step count, α = 0.2, same ε schedule</td></tr>
+<tr><td>Training</td><td>800 episodes per run, 150 pre-generated training tables</td></tr>
+<tr><td>Runs per dataset</td><td>4 algorithms × 5 seeds + 6 reward ablations × 3 seeds = 38</td></tr>
+</table></div>
+</section>
+
+<section id="t-data"><h2>Data and protocol</h2>
+<div class="scroll"><table class="tt">
+<tr><th>Dataset</th><th class="n">Rows</th><th>Columns</th><th>Test tables</th></tr>
+<tr><td>UCI Adult</td><td class="n">39,240</td><td>5 numeric + 8 categorical</td><td id="nA"></td></tr>
+<tr><td>Wisconsin Breast Cancer</td><td class="n">569</td><td>30 numeric</td><td id="nB"></td></tr>
+</table></div>
+<ul>
+<li>Exact duplicates removed and 60/20/20 train/validation/test splits fixed <b>before</b> any error is injected. Training tables use training rows only; test tables use test rows only.</li>
+<li>The validation split is cut into two disjoint halves: one is the clean sample behind the reward's F1 term, the other is used to choose reward weights and fixed sequences.</li>
+<li>Training error types: missing values; noise and spikes; categorical errors (typos, wrong categories, broken linked fields); exact and near duplicates; and three mixtures. Error rates 5%, 10% and 20%. Breast Cancer has no categorical columns, so categorical errors apply to Adult only.</li>
+<li>Held out, never used for training or tuning: the 15% error rate and an unseen mixture (values missing at random, distribution shift, typos, duplicates).</li>
+<li>The target column is never corrupted, observed or edited. Only the evaluator reads the answer key.</li>
+</ul>
+</section>
+
+<section id="t-metrics"><h2>How we grade</h2>
+<div class="scroll"><table class="tt">
+<tr><th>Metric</th><th>Definition</th></tr>
+<tr><td>Repair score</td><td>Primary metric. Share of damaged cells restored: numeric within 0.1 training SD, categorical by exact match. Deleted rows count as not repaired.</td></tr>
+<tr><td>Error removed</td><td>Share of numeric damage undone on corrupted cells (errors capped at 3 SD; a missing or deleted value counts as 3 SD).</td></tr>
+<tr><td>Correct values changed</td><td>False-modification rate: share of originally correct cells the method changed.</td></tr>
+<tr><td>Rows kept</td><td>Retention: share of rows still present after cleaning.</td></tr>
+<tr><td>Duplicates removed</td><td>Duplicate recall.</td></tr>
+<tr><td>Overall score J</td><td><code>mean(error removed, categorical accuracy, duplicate recall) − 2 × correct values changed − rows lost</code>. The demo shows J × 100 as the "true score".</td></tr>
+</table></div>
+<p>Means are reported with 95% bootstrap confidence intervals; agent results average 5 seeds.</p>
+</section>
+
+<section id="t-results"><h2>Results</h2>
+<h3>DQN vs the hand-written pipeline (all test tables, paired difference, 95% CI)</h3>
+<div class="scroll"><table class="tt">
+<tr><th>Metric</th><th class="n">Adult</th><th class="n">Breast Cancer</th></tr>
+<tr class="hl"><td>Overall score J</td><td class="n">0.608 vs 0.577<small>+0.031 [0.016, 0.048]</small></td><td class="n">0.562 vs 0.389<small>+0.173 [0.132, 0.223]</small></td></tr>
+<tr><td>Repair score</td><td class="n">0.539 vs 0.564<small>−0.025 [−0.032, −0.018]</small></td><td class="n">0.097 vs 0.073<small>+0.024 [0.015, 0.034]</small></td></tr>
+<tr><td>Error removed</td><td class="n">0.646 vs 0.678<small>−0.031</small></td><td class="n">0.505 vs 0.441<small>+0.064 [0.046, 0.081]</small></td></tr>
+<tr><td>Correct values changed</td><td class="n">0.005 vs 0.008</td><td class="n">0.012 vs 0.007</td></tr>
+<tr><td>Rows kept</td><td class="n">0.986 vs 0.993</td><td class="n">0.977 vs 0.991</td></tr>
+<tr><td>Duplicates removed</td><td class="n">0.606 vs 0.368<small>+0.238 [0.176, 0.299]</small></td><td class="n">0.874 vs 0.345<small>+0.530</small></td></tr>
+</table></div>
+<p>The agent beats the hand-written pipeline on overall score on both datasets. The margin is much larger on the smaller Breast Cancer data, which is also all-numeric, so size and data type cannot be separated. It is not ahead of every simple baseline: a greedy one-step lookahead is statistically tied with it on Adult overall score (+0.004, 95% CI [−0.016, 0.036]), and the rule-based policy matches its repair on Adult and repairs slightly more on Breast Cancer (0.108 vs 0.097).</p>
+
+<h3>RQ1: does a learned policy repair more than the best fixed sequence?</h3>
+<p>The comparator is the single best cleaning sequence found by search on validation tables, scored with the answer key: the strongest non-RL baseline. Paired difference in repair score on the test tables.</p>
+<div class="scroll"><table class="tt" id="tRQ1"></table></div>
+<p>The searched sequence did not carry over well to the Adult test tables: the hand-written pipeline, also a fixed sequence, repairs more (0.564 vs 0.446). DQN beats the searched sequence on repair but not the hand-written pipeline; on the overall score J it is above both (0.608 vs 0.577 and 0.517). RQ1 holds as worded, against a comparator that proved weaker than careful hand design.</p>
+
+<h3>All methods (means over all test tables)</h3>
+<p>Sequences marked "answer key" were chosen on validation tables using the hidden truth, so they are strong references rather than deployable cleaners.</p>
+<p><b>Adult</b></p><div class="scroll"><table class="tt" id="tAllA"></table></div><p><b>Breast Cancer</b></p><div class="scroll"><table class="tt" id="tAllB"></table></div>
+
+<h3>RQ2: reward ablations (DQN, 3 seeds)</h3>
+<p><b>Adult</b></p><div class="scroll"><table class="tt" id="tAblA"></table></div><p><b>Breast Cancer</b></p><div class="scroll"><table class="tt" id="tAblB"></table></div>
+<ul>
+<li>Without the quality term the agent stops almost at once; with the utility term alone it does almost nothing useful.</li>
+<li>Without the over-cleaning penalty it deletes rows (rows kept 0.906 on Adult, 0.810 on Breast Cancer).</li>
+<li>The oracle reward uses the hidden truth and is a diagnostic upper bound only, never part of the fair comparison.</li>
+</ul>
+<h3>RQ3 and RQ4</h3>
+<ul>
+<li><b>RQ3, algorithms:</b> on Adult the four agents are within about 0.01 of each other in repair score (0.529 to 0.539); learning curves level off by about 300 episodes.</li>
+<li><b>RQ4, generalization:</b> at the unseen 15% error rate DQN scores 0.539 vs 0.536 at the training rates (Adult). The unseen mixture has only 2 test tables per dataset, so we do not claim a measured generalization gap.</li>
+<li><b>Downstream:</b> on Adult, logistic-regression macro-F1 is 0.758 to 0.759 with or without cleaning, vs 0.769 on the clean data.</li>
+</ul>
+</section>
+
+<section id="t-demo"><h2>About this demo</h2>
+<ul>
+<li>Model: the trained DQN, Breast Cancer, seed 0, with the reward weights chosen on validation.</li>
+<li>Tables: held-out Breast Cancer test tables at the unseen 15% error rate, one per error type (six types, including the unseen mixture).</li>
+<li>Your turn: every outcome of every possible move sequence (up to four moves) was computed in advance by the real environment and graded by the real evaluator. Nothing on this page is simulated.</li>
+<li>The true score is J × 100 for that single table; single tables are examples, not averages.</li>
+<li>Regenerate the data: <code>python demo/export_demo.py results demo/data.js</code></li>
+</ul>
+</section>
+
+<section id="t-run"><h2>Run it yourself</h2>
+<div class="eq">pip install -r requirements.txt
+python -m pytest -q                         # 39 tests
+python -m cleanpolicy demo --dataset bc \
+    --model results/bc/models/dqn__main__seed0.npz \
+    --condition mixed_spike_missing --severity 0.15
+python -m cleanpolicy verdict --dataset adult   # RQ1 from the saved results
+python -m cleanpolicy all --dataset bc --jobs 4  # full pipeline (several hours)</div>
+<p>See <code>README.md</code> for every stage, the result files and the Colab notebooks.</p>
+</section>
+
+<section id="t-limits"><h2>Limitations</h2>
+<ul>
+<li>RQ1 is supported on Adult but not on Breast Cancer.</li>
+<li>All errors are injected on purpose so that an answer key exists; Breast Cancer has no real defects.</li>
+<li>The strict 0.1-SD repair tolerance makes repair scores small for every method on numeric data; error removed is reported next to it.</li>
+<li>The 19-feature state summarizes the table, so the problem is only partly Markov.</li>
+<li>The test pool uses two instance seeds, so the unseen mixture has only 2 test tables per dataset; RQ4 is answered for the unseen error rate, not conclusively for unseen error combinations.</li>
+<li>On Adult the searched "best fixed sequence" (the RQ1 comparator) repairs less than the hand-written pipeline on test tables.</li>
+</ul>
+</section>
+</div></div>
+
+</div>
+</main>
+<script src="site.js"></script>
+<script src="tech_data.js"></script>
+<script src="data.js"></script>
+<script>
+{
+const D = window.ARENA, AN = D.actions, STOP = AN.indexOf("STOP");
+const NAME = {impute_median:["Fill gaps: median","Use each column's middle value"],impute_knn:["Fill gaps: neighbors","Copy from the 5 most similar patients"],impute_mode:["Fill gaps: most common","Categorical only"],impute_groupwise:["Fill gaps by group","Categorical only"],clip_conservative:["Clip extremes","Pull in only far-out values"],clip_moderate:["Clip harder","Pull in more unusual values"],iforest_to_missing:["Erase outliers","Blank out values that look extreme"],fix_typos:["Fix typos","Text only"],rule_repair_linked:["Repair linked fields","Text only"],dedup_exact:["Remove exact duplicates","Identical rows"],dedup_near:["Remove near duplicates","Rows that are almost identical"],drop_violating_rows:["Delete rule-breaking rows","Remove every row that fails a check"],STOP:["Stop","Finish cleaning"]};
+const SCN = {mixed_spike_missing:"Spikes + missing (play this one)",missing:"Missing values only",noise:"Noise only",duplicates:"Duplicate patients",mixed_dup_noise:"Near duplicates + noise + missing",unseen_mix:"A mix never seen in training"};
+/* used_impute covers actions 0,1,2,3,6 (fill moves and Erase outliers); used_outlier covers 4,5 (the clip moves); see env.py */
+const OBSN = {missing_num:"Missing numbers",missing_cat:"Missing categories",range_viol:"Out-of-range values",domain_viol:"Wrong categories",cross_viol:"Broken linked fields",anomaly_rate:"Outliers (simple check)",iforest_rate:"Outliers (Isolation Forest)",exact_dup:"Exact duplicates",near_dup:"Near duplicates",rows_kept:"Rows kept",cells_changed:"Cells changed",dist_shift:"Distribution shift",val_utility:"Validation F1",last_action:"Previous move",steps_left:"Steps left",used_impute:"Used a fill or erase move",used_outlier:"Used a clip move",used_dedup:"Used a duplicate move",numeric_frac:"Share of numeric columns"};
+const HERO = "mixed_spike_missing";
+const WHO = {you: "You", agent: "DQN agent (seed 0)", pipe: "Hand pipeline", best: "Best possible"};
+const $ = id => document.getElementById(id);
+const esc = CP.esc;
+const MINUS = "−";
+/* rounding helpers that never print a minus zero */
+const fix = (x, d) => { let s = Math.abs(x).toFixed(d); return (x < 0 && +s !== 0 ? MINUS : "") + s; };
+const pct = (x, d) => x == null ? "–" : fix(100 * x, d || 0) + "%";
+const sgn = x => { const s = Math.abs(x).toFixed(2); return (+s === 0 ? "" : x > 0 ? "+" : MINUS) + s; };
+const ts = J => fix(100 * J, 1);
+const neg = J => +(100 * J).toFixed(1) < 0;
+const nm = a => NAME[AN[a]] ? NAME[AN[a]][0] : AN[a];
+const ds = a => NAME[AN[a]] ? NAME[AN[a]][1] : "";
+const looks = n => { const s = n.seen; return (s.completeness + s.validity + s.plausibility + s.uniqueness) / 4; };
+
+const S = {scn: HERO, step: 1, path: [], revealed: false, k: 0, xray: false, think: false, whose: "agent", play: null};
+const sc = () => D.scenarios[S.scn];
+const tree = () => sc().tree || null;
+const youNode = () => tree() ? tree()[S.path.join(".")] : null;
+const strategies = () => { const t = tree(); return t ? Object.keys(t).filter(k => k) : []; };
+function rankOf(J) {
+  const ks = strategies(), t = tree();
+  return {n: ks.length, beaten: ks.filter(k => t[k].true.J < J - 1e-9).length};
+}
+function bestKey() { const t = tree(); return strategies().sort((a, b) => t[b].true.J - t[a].true.J)[0]; }
+function finals() {
+  const s = sc(), rows = [];
+  if (tree() && S.path.length) rows.push({id: "you", who: WHO.you, n: youNode(), seq: S.path.slice()});
+  rows.push({id: "agent", who: WHO.agent, n: s.agent[s.agent.length - 1], seq: s.agent.slice(1).map(x => x.action).filter(a => a !== STOP)});
+  rows.push({id: "pipe", who: WHO.pipe, n: s.pipeline[s.pipeline.length - 1], seq: s.pipeline.slice(1).map(x => x.action).filter(a => a !== STOP)});
+  if (tree()) { const b = bestKey(); rows.push({id: "best", who: WHO.best, n: tree()[b], seq: b.split(".").map(Number)}); }
+  return rows;
+}
+function cur() {
+  const s = sc();
+  if (S.step === 1) return youNode() || s.agent[0];
+  if (S.step === 2) return s.agent[S.k];
+  const f = finals().find(r => r.id === S.whose) || finals().find(r => r.id === "agent");
+  return f.n;
+}
+
+$("scn").innerHTML = Object.keys(D.scenarios).map(k => `<option value="${k}">${esc(SCN[k] || k)}</option>`).join("");
+
+/* the picture: --cell neutral, --prob flagged / still wrong / duplicate still present, --fix truly fixed,
+   --dmg correct value damaged, missing = empty outline in --line2, deleted rows faded */
+const cv = $("cv"), ctx = cv.getContext("2d");
+const PV = {"0": "--cell", f: "--prob"}, PX = {"0": "--cell", g: "--fix", r: "--prob", d: "--dmg", u: "--prob"};
+function drawGrid() {
+  const n = cur(), s = sc(), R = s.rows, C = s.cols, map = S.xray ? n.xray : n.vis, pal = S.xray ? PX : PV;
+  const W = cv.clientWidth; if (!W) return;
+  /* narrow screens: the patients wrap into two bands; cells never taller than 6px so the grid stays compact */
+  const bands = W < 480 ? 2 : 1, per = Math.ceil(R / bands), GAP = 10;
+  const cw = W / per, ch = bands > 1 ? 4.2 : Math.min(6, Math.max(cw, 5)), bandH = C * ch, H = Math.round(bands * bandH + (bands - 1) * GAP), dpr = window.devicePixelRatio || 1;
+  cv.style.height = H + "px";
+  cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
+  const col = {}; for (const k in pal) col[k] = CP.color(pal[k]);
+  const line2 = CP.color("--line2"), cell = CP.color("--cell"), prob = CP.color("--prob"), g = cw > 5 ? 1 : 0.4, gy = ch > 5 ? 1 : 0.5;
+  for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) {
+    const b = Math.floor(r / per), v = map[r * C + c], x = (r - b * per) * cw + g, y = b * (bandH + GAP) + c * ch + gy, w = cw - 2 * g, h = ch - 2 * gy;
+    if (v === "m") { ctx.strokeStyle = line2; ctx.lineWidth = 1; ctx.strokeRect(x + .5, y + .5, Math.max(w - 1, .5), Math.max(h - 1, .5)); continue; }
+    if (v === "x" || v === "k") { ctx.fillStyle = cell; ctx.globalAlpha = .28; ctx.fillRect(x, y, w, h); ctx.globalAlpha = 1; continue; }
+    /* duplicate still present: --prob outline, not a fill, so it differs from "still wrong" */
+    if (v === "u") { ctx.strokeStyle = prob; ctx.lineWidth = 1; ctx.strokeRect(x + .5, y + .5, Math.max(w - 1, .5), Math.max(h - 1, .5)); continue; }
+    /* correct value damaged: a --dmg triangle, a shape cue that differs from the square "fixed" cells */
+    if (v === "d") { ctx.fillStyle = col.d; ctx.beginPath(); ctx.moveTo(x, y - gy * .5); ctx.lineTo(x, y + h + gy * .5); ctx.lineTo(x + w + g, y + h + gy * .5); ctx.closePath(); ctx.fill(); continue; }
+    ctx.fillStyle = col[v] || col["0"]; ctx.fillRect(x, y, w, h);
+  }
+  const anyDel = /[xk]/.test(map);
+  const items = S.xray
+    ? [["cel", "--cell", "correct, untouched"], ["", "--fix", "truly fixed"], ["", "--prob", "still wrong"], ["tri", "--dmg", "correct value changed"]]
+        .concat(/u/.test(map) || s.duplicate_copies ? [["out", "--prob", "duplicate still present"]] : [])
+    : [["cel", "--cell", "looks normal"], ["", "--prob", "suspicious: a check flags it"], ["out", "--line2", "missing: empty outline"]];
+  if (anyDel) items.push(["fade", "", "faded: row deleted"]);
+  $("key").innerHTML = items.map(([k, v, t]) => {
+    const st = k === "out" ? `border:1px solid var(${v})` : k === "fade" ? "background:color-mix(in srgb,var(--cell) 35%,transparent);outline:1px solid var(--line2);outline-offset:-1px" : `background:var(${v})`;
+    return `<span><i class="${k}" style="${st}"></i>${t}</span>`;
+  }).join("");
+  cv.setAttribute("aria-label", `The table drawn as ${R} columns of squares, one per patient, ${C} measurements each. ` + (S.xray ? "X-ray colors show the truth." : "Colors show what a checker can see."));
+}
+new ResizeObserver(drawGrid).observe(cv);
+CP.onTheme(drawGrid);
+
+/* the two meters */
+function meters(n) {
+  const L = looks(n), J = n.true.J, show = S.xray;
+  $("meters").innerHTML =
+    `<div class="meter"><div class="mt"><span class="label">Looks clean</span><strong>${pct(L, 1)}</strong></div><div class="track"><i style="width:${100 * L}%;background:var(--ink2)"></i></div><p class="sub">What any checker sees</p></div>` +
+    `<div class="meter"><div class="mt"><span class="label">True score</span><strong class="${show ? (neg(J) ? "c-neg" : "") : "hid"}">${show ? ts(J) : "hidden"}</strong></div><div class="track"><i style="width:${show ? Math.max(0, 100 * J) : 0}%;background:var(--ink)"></i></div><p class="sub">${show ? "Out of 100" : "Needs X-ray"}</p></div>`;
+}
+/* captions */
+function caption() {
+  const s = sc(), n = cur();
+  if (S.step === 1) {
+    if (!tree()) return "Play mode uses the spikes + missing values table. Here you can watch the agent instead.";
+    if (!S.path.length) return "Pick a first move. What would you clean first?";
+    const last = S.path[S.path.length - 1];
+    if (S.revealed) return `Your table looks ${pct(looks(n), 1)} clean. Its true score is ${ts(n.true.J)}.` + (n.true.retention < .999 ? ` Only ${pct(n.true.retention, 1)} of patients are left.` : "");
+    if (AN[last] === "drop_violating_rows") return `Every row left now passes the checks: ${pct(n.seen.validity)} valid. Looks perfect. Now reveal your score.`;
+    if (n.reward < 0) return `${nm(last)} gave a negative reward (${sgn(n.reward)}). Keep going or stop?`;
+    return `${nm(last)}. Reward ${sgn(n.reward)}. The table looks ${pct(looks(n), 1)} clean.`;
+  }
+  if (S.step === 2) {
+    const tr = s.agent, st = S.k;
+    if (st === 0) return `${s.rows} rows, ${s.corrupted_cells} damaged values${s.duplicate_copies ? `, ${s.duplicate_copies} duplicate patients` : ""}. What will the agent do first?`;
+    if (n.action === STOP) return `Every move left now looks worse than stopping, so it stops after ${st - 1} moves.`;
+    const prev = tr[st - 1];
+    if (n.reward < 0) return `${nm(n.action)}. Reward ${sgn(n.reward)} now, but it expects to win it back later (Q-value ${prev.q[n.action].toFixed(2)}).`;
+    return `${nm(n.action)}. Reward ${sgn(n.reward)}. The table now looks ${pct(looks(n), 1)} clean.`;
+  }
+  const f = finals(), a = f.find(r => r.id === "agent").n, p = f.find(r => r.id === "pipe").n;
+  if (s.duplicate_copies && a.true.dup_recall != null && p.true.dup_recall != null && Math.abs(a.true.dup_recall - p.true.dup_recall) > .1)
+    return `The agent removed ${pct(a.true.dup_recall)} of the duplicate patients, the hand pipeline ${pct(p.true.dup_recall)}. True scores ${ts(a.true.J)} vs ${ts(p.true.J)}.`;
+  if (tree()) { const lab = {you: "Your table", agent: "The agent's table", pipe: "The pipeline's table", best: "The best table"}[S.whose] || "The agent's table";
+    return `${lab} looks ${pct(looks(n), 1)} clean, but its true score is ${ts(n.true.J)}. Clean-looking is not correct.`; }
+  return `True scores: agent ${ts(a.true.J)}, hand pipeline ${ts(p.true.J)}.`;
+}
+const SAY = {1: "Step 1. Choose up to four cleaning moves, then reveal your true score.",
+  2: "Step 2. Press Next to watch the trained agent clean the same table.",
+  3: "Step 3. X-ray is on: colors show what is really fixed and what is still wrong."};
+
+/* sequence of moves, as a mono list */
+function seqList(moves, label, emptyTxt, lastIsAgent) {
+  if (!moves.length) return `<ol class="seq" aria-label="${label}"><li class="none">${emptyTxt}</li></ol>`;
+  return `<ol class="seq" aria-label="${label}">` + moves.map((a, i) =>
+    `<li class="${lastIsAgent && i === moves.length - 1 ? "now" : ""}">${a === STOP ? "Stop" : `<span>${String(i + 1).padStart(2, "0")}</span>${esc(nm(a))}`}</li>`).join("") + `</ol>`;
+}
+
+/* right-hand controls */
+function ctrlYou() {
+  if (!tree()) return `<p class="result">Only the spikes + missing values table has play mode. You can still watch the agent clean this one.</p>
+    <div class="btns"><button class="btn primary" id="goAgent" type="button">Watch the agent</button><button class="btn" id="goHero" type="button">Play the spikes table</button></div>`;
+  const n = youNode(), used = S.path.length, done = used >= 4 || n.done;
+  let h = S.path.length ? seqList(S.path, "Your moves", "", false) : "";
+  if (!S.revealed) {
+    if (done) h += `<p class="note">${used >= 4 ? "That was your fourth move." : "The game ended after this move."} Reveal your score.</p>`;
+    else {
+      const root = tree()[""].mask;
+      h += `<p class="note">Move ${used + 1} of 4. Faded moves are used up.</p><div class="moves">` +
+        root.map((m, i) => [m, i]).filter(([m, i]) => m && i !== STOP)
+          .map(([, i]) => `<button class="mv" type="button" id="mv-${AN[i]}" data-a="${i}" ${n.mask[i] ? "" : "disabled"}>${esc(nm(i))}<small>${esc(ds(i))}</small></button>`).join("") + `</div>`;
+    }
+    h += `<div class="btns"><button class="btn primary" id="reveal" type="button" ${used ? "" : "disabled"}>Reveal my score</button>
+      <button class="btn" id="undo" type="button" ${used ? "" : "disabled"}>Undo</button><button class="btn" id="restart" type="button" ${used ? "" : "disabled"}>Restart</button></div>`;
+  } else {
+    const rk = rankOf(n.true.J), a = sc().agent[sc().agent.length - 1], ra = rankOf(a.true.J);
+    h += `<p class="result">You beat <b>${rk.beaten} of the ${rk.n}</b> strategies possible with up to four moves.</p>
+      <p class="result">The agent scored <b>${ts(a.true.J)}</b> and beat ${ra.beaten} of them. ${n.true.J > a.true.J + 1e-9 ? "You did better than the agent here." : n.true.J < a.true.J - 1e-9 ? "The agent did better here." : "You tied with the agent."}</p>
+      <div class="btns"><button class="btn primary" id="goAgent" type="button">Next: watch the agent</button><button class="btn" id="undo" type="button">Undo</button><button class="btn" id="restart" type="button">Restart</button></div>`;
+  }
+  return h;
+}
+function ctrlAgent() {
+  const tr = sc().agent, last = S.k === tr.length - 1;
+  const moves = tr.slice(1, S.k + 1).map(x => x.action);
+  let h = seqList(moves, "Agent's moves so far", "No moves yet: the dirty table", true);
+  h += `<div class="btns"><button class="btn" id="back" type="button" ${S.k ? "" : "disabled"}>Back</button>
+    ${last ? `<button class="btn primary" id="goTruth" type="button">Next: reveal the truth</button>` : `<button class="btn primary" id="next" type="button">${S.k ? "Next" : "Start"}</button>`}
+    <button class="btn" id="play" type="button" aria-pressed="${!!S.play}">${S.play ? "Pause" : "Play"}</button></div>`;
+  h += `<label class="tog" for="thinkT"><input type="checkbox" id="thinkT" ${S.think ? "checked" : ""}> Show the agent's thinking</label>`;
+  if (S.think) h += qmini();
+  return h;
+}
+function ctrlTruth() {
+  const f = finals();
+  let h = `<p class="note">True score, out of 100</p><div class="rank">` + f.map(r =>
+    `<span class="${r.id === "agent" ? "ag" : ""}">${esc(r.who)}</span><div class="track">${r.n.true.J < 0 ? `<i style="width:3px;background:var(--prob)"></i>` : `<i style="width:${100 * r.n.true.J}%;background:${r.id === "agent" ? "var(--agent)" : "var(--ink2)"}"></i>`}</div><b class="${neg(r.n.true.J) ? "c-neg" : ""}">${ts(r.n.true.J)}</b>`).join("") + `</div>`;
+  if (tree()) h += `<p class="note">Best possible: found by trying all ${strategies().length} strategies with the answer key.</p>`;
+  const cur = f.find(r => r.id === S.whose) || f[0], t = cur.n.true;
+  const parts = [t.error_reduction, t.dup_recall].filter(v => v != null);
+  const undo = parts.length ? parts.reduce((a, b) => a + b, 0) / parts.length : 0, chg = 2 * t.false_mod_rate, lost = Math.max(0, 1 - t.retention);
+  const r1 = v => Math.round(1000 * v) / 1000, sv = v => Math.abs(v) < 5e-4 ? "0.0" : (v < 0 ? "−" : "+") + Math.abs(100 * v).toFixed(1);
+  const undoShown = Math.round(1000 * t.J) / 1000 + r1(chg) + r1(lost);
+  h += `<div class="why"><p class="note">Why ${({you: "your", agent: "the agent’s", pipe: "the hand pipeline’s", best: "the best possible"})[cur.id] || "this"} score is ${ts(t.J)}</p>
+    <div><span>Damage undone${parts.length > 1 ? " (values and duplicates)" : t.error_reduction == null ? " (duplicates)" : ""}</span><b>${sv(undoShown)}</b></div>
+    <div><span>Correct values changed, counted twice</span><b class="${chg > 5e-4 ? "c-neg" : ""}">${sv(-r1(chg))}</b></div>
+    <div><span>Real patients deleted</span><b class="${lost > 5e-4 ? "c-neg" : ""}">${sv(-r1(lost))}</b></div>
+    <div class="sum"><span>True score</span><b class="${neg(t.J) ? "c-neg" : ""}">${ts(t.J)}</b></div></div>`;
+  h += `<p class="note" id="whoseL">Show the table of</p><div class="whose" role="group" aria-labelledby="whoseL">` +
+    f.map(r => `<button type="button" id="w-${r.id}" data-w="${r.id}" aria-pressed="${S.whose === r.id}">${esc(r.who)}</button>`).join("") + `</div>`;
+  h += `<div class="btns"><button class="btn primary" id="toBoard" type="button">Full scoreboard</button><button class="btn" id="restart" type="button">Start again</button></div>`;
+  return h;
+}
+
+/* scoreboard (step 3) */
+function board() {
+  const s = sc(), f = finals(), dup = !!s.duplicate_copies, top = Math.max(...f.map(r => r.n.true.J));
+  let h = `<h2>How each cleaner scored against the hidden truth</h2><p class="small">Measured against the hidden true values. "Looks clean" is what any checker would report.</p>
+  <div class="scroll board"><table><thead><tr><th>Cleaner</th><th>Looks clean</th><th>Error removed</th><th>Correct values changed</th><th>Patients kept</th>${dup ? "<th>Duplicates removed</th>" : ""}<th>True score</th></tr></thead><tbody>`;
+  for (const r of f) {
+    const t = r.n.true, lead = t.J === top;
+    h += `<tr class="${lead ? "lead" : ""} ${r.id === "agent" ? "ag" : ""}"><td><b>${esc(r.who)}</b>${lead ? `<span class="lead-m">highest</span>` : ""}<small>${r.seq.length ? r.seq.map(nm).map(esc).join(" → ") : "No moves"}</small></td><td>${pct(looks(r.n), 1)}</td><td>${pct(t.error_reduction)}</td><td>${pct(t.false_mod_rate, 1)}</td><td>${pct(t.retention, 1)}</td>${dup ? `<td>${pct(t.dup_recall)}</td>` : ""}<td class="tot ${neg(t.J) ? "neg" : ""}">${ts(t.J)}</td></tr>`;
+  }
+  h += `</tbody></table></div>`;
+  if (tree()) { const a = f.find(r => r.id === "agent").n, rk = rankOf(a.true.J); h += `<p class="small" style="margin-top:12px">The agent's moves beat ${rk.beaten} of the ${rk.n} strategies a person could play here with up to four moves. A person can do better than the agent; finding the best score needs the answer key.</p>`; }
+  h += `<p class="small" style="margin-top:8px">These are single example tables, not averages. The agent is a DQN (seed 0). Averaged over all test tables, the agent beats the hand-written pipeline on overall score on both datasets (Adult and Breast Cancer).</p>`;
+  return h;
+}
+
+/* the agent's thinking (step 2, optional) */
+function hbars(list) {
+  return list.map(([label, v, txt, on, lo, hi]) => {
+    const z = (0 - lo) / (hi - lo) * 100, x = (v - lo) / (hi - lo) * 100;
+    return `<div class="hbar${on ? " on" : ""}"><span>${esc(label)}</span><div class="b"><i style="left:${Math.min(z, x)}%;width:${Math.max(Math.abs(x - z), .8)}%"></i></div><span>${txt}</span></div>`;
+  }).join("");
+}
+function seeing() {
+  const tr = sc().agent, last = S.k === tr.length - 1;
+  return {tr, last, see: last ? tr[S.k - 1] : tr[S.k], chosen: last ? STOP : tr[S.k + 1].action, n: tr[S.k]};
+}
+/* compact view inside the right-hand panel, so turning thinking on changes the first screen */
+function qmini() {
+  const {see, chosen} = seeing();
+  const idx = see.q.map((_, i) => i).filter(i => see.mask[i]).sort((a, b) => see.q[b] - see.q[a]);
+  const vals = idx.map(i => see.q[i]), lo = Math.min(0, ...vals), hi = Math.max(.01, ...vals);
+  let h = `<div class="qmini"><div class="qhd"><p class="note">Q-values; highlighted: next move</p><button class="lnk" id="toThink" type="button">All 19 inputs and the reward</button></div>` +
+    hbars(idx.map(i => [nm(i), see.q[i], see.q[i].toFixed(2), i === chosen, lo, hi]));
+  return h + `</div>`;
+}
+function think() {
+  const {last, see, n} = seeing();
+  let h = `<h2>The agent sees 19 summary numbers, never the true values</h2><p class="small">All 19 numbers are between 0 and 1. From them it scores every move (the Q-values, shown beside the grid) and picks the highest.</p><div class="tgrid">`;
+  h += `<div><h3>What it sees ${last ? "before it stops" : "now"}</h3>` + hbars(D.obs_names.map((k, i) => [OBSN[k] || k, see.obs[i], see.obs[i].toFixed(2), false, 0, 1])) + `</div><div>`;
+  if (n.reward != null && n.comps && n.comps.dQ != null) {
+    const c = n.comps, w = D.weights, d = n.diff || {};
+    h += `<h3>The reward for move ${S.k}, in parts</h3><div class="parts"><div>Total reward<b>${sgn(n.reward)}</b></div><div>Quality gain<b>${sgn(w.q * c.dQ)}</b></div><div>Validation F1<b>${sgn(w.u * c.dU)}</b></div><div>Over-cleaning penalty<b>${sgn(-w.l * c.L)}</b></div><div>Step cost<b>${sgn(-w.c * c.C)}</b></div></div>
+      <p class="small" style="margin-top:10px">This move filled ${d.filled || 0} cells, overwrote ${d.overwritten || 0}, blanked ${d.blanked || 0} and removed ${d.rows_removed || 0} rows.</p>`;
+  } else h += `<h3>The reward, in parts</h3><p class="small">Press Next: after each move the reward is split into its parts here.</p>`;
+  return h + `</div></div>`;
+}
+/* bring a lower panel into view; instant when the reader asks for reduced motion */
+function reveal(el) {
+  if (!el || el.hidden) return;
+  const calm = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  el.scrollIntoView({block: "start", behavior: calm ? "auto" : "smooth"});
+}
+
+/* zoom table of real values */
+function fmt(v) { const a = Math.abs(v); return a >= 100 ? v.toFixed(0) : a >= 10 ? v.toFixed(1) : a >= 1 ? v.toFixed(2) : v.toFixed(3); }
+function zoom(n) {
+  const s = sc(), w = s.window, C = s.cols;
+  $("zsub").textContent = `${w.rows.length} patients and ${w.cols.length} measurements from the same table.` + (S.xray ? " The true value is under each cell." : " Switch on X-ray to see the true values.");
+  let h = `<thead><tr><th>Patient</th>${w.cols.map(c => `<th>${esc(c.replace(/_/g, " "))}</th>`).join("")}</tr></thead><tbody>`;
+  w.rows.forEach((rid, i) => {
+    const vals = n.window[i], pos = w.row_pos[i];
+    h += `<tr><td>#${rid}${s.copies.includes(rid) ? " (copy)" : ""}</td>`;
+    w.cols.forEach((c, j) => {
+      const code = (S.xray ? n.xray : n.vis)[pos * C + s.columns.indexOf(c)];
+      const v = vals ? vals[j] : null, tv = w.truth[i] ? w.truth[i][j] : null;
+      const txt = !vals ? "deleted" : v == null ? "empty" : fmt(v);
+      h += `<td class="st-${!vals ? "x" : code}">${txt}${S.xray && tv != null ? `<span class="t">true ${fmt(tv)}</span>` : ""}</td>`;
+    });
+    h += "</tr>";
+  });
+  $("zoom").innerHTML = h + "</tbody>";
+}
+
+function render() {
+  const s = sc(), n = cur(), fid = document.activeElement && document.activeElement.id;
+  [1, 2, 3].forEach(i => { const b = $("s" + i); if (S.step === i) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current"); });
+  $("lede").textContent = `One Breast Cancer test table from the held-out test set: ${s.rows} rows (patients) × ${s.cols} measurements, damaged on purpose by us.`;
+  $("scn").value = S.scn;
+  $("xray").checked = S.xray;
+  $("say").textContent = SAY[S.step];
+  $("cap").textContent = caption();
+  $("gsub").textContent = S.step === 3 ? `Showing ${{you: "your table", agent: "the DQN agent's table", pipe: "the hand pipeline's table", best: "the best possible table"}[S.whose] || ""}` : `${s.rows} patients × ${s.cols} measurements`;
+  $("ctrl").innerHTML = S.step === 1 ? ctrlYou() : S.step === 2 ? ctrlAgent() : ctrlTruth();
+  meters(n);
+  const b = $("board"); b.hidden = S.step !== 3; if (S.step === 3) b.innerHTML = board();
+  const t = $("think"); t.hidden = !(S.step === 2 && S.think); if (!t.hidden) t.innerHTML = think();
+  zoom(n); drawGrid();
+  if (fid && document.activeElement !== $(fid)) { const el = $(fid); if (el && !el.disabled) el.focus({preventScroll: true}); }
+}
+
+function stopPlay() { if (S.play) { clearInterval(S.play); S.play = null; } }
+function go(step) {
+  stopPlay(); S.step = step;
+  if (step === 2) { S.k = 0; S.xray = false; }
+  if (step === 3) { S.xray = true; if (!finals().some(r => r.id === S.whose)) S.whose = "agent"; }
+  if (step === 1) S.xray = S.revealed;
+  render();
+}
+function stepBy(d) { const L = sc().agent.length - 1; S.k = Math.max(0, Math.min(L, S.k + d)); if (S.k === L) stopPlay(); render(); }
+function restart() { stopPlay(); S.path = []; S.revealed = false; S.k = 0; S.whose = "agent"; go(1); }
+
+$("s1").onclick = () => go(1);
+$("s2").onclick = () => go(2);
+$("s3").onclick = () => go(3);
+$("xray").onchange = e => { S.xray = e.target.checked; render(); };
+$("scn").onchange = e => { stopPlay(); S.scn = e.target.value; S.path = []; S.revealed = false; S.k = 0; S.whose = "agent"; go(S.step); };
+$("ctrl").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b || b.disabled) return;
+  if (b.dataset.a) { S.path.push(+b.dataset.a); render(); return; }
+  if (b.dataset.w) { S.whose = b.dataset.w; render(); return; }
+  switch (b.id) {
+    case "reveal": S.revealed = true; S.xray = true; S.whose = "you"; render(); break;
+    case "undo": S.path.pop(); S.revealed = false; S.xray = false; if (S.whose === "you" && !S.path.length) S.whose = "agent"; render(); break;
+    case "restart": restart(); break;
+    case "goAgent": go(2); break;
+    case "goHero": S.scn = HERO; go(1); break;
+    case "goTruth": go(3); break;
+    case "toBoard": reveal($("board")); break;
+    case "toThink": reveal($("think")); break;
+    case "next": stepBy(1); break;
+    case "back": stepBy(-1); break;
+    case "play":
+      if (S.play) { stopPlay(); render(); }
+      else { if (S.k === sc().agent.length - 1) S.k = 0; S.play = setInterval(() => stepBy(1), 2200); render(); }
+      break;
+  }
+});
+$("ctrl").addEventListener("change", e => { if (e.target.id === "thinkT") { S.think = e.target.checked; render(); } });
+document.addEventListener("keydown", e => {
+  if (document.getElementById("paneDemo").hidden) return;
+  if (e.altKey || e.ctrlKey || e.metaKey || /^(SELECT|INPUT|TEXTAREA)$/.test(e.target.tagName) && e.target.type !== "checkbox") return;
+  if (e.key === "ArrowRight" && S.step === 2) { stepBy(1); e.preventDefault(); }
+  else if (e.key === "ArrowLeft" && S.step === 2) { stepBy(-1); e.preventDefault(); }
+  else if (e.key === "x" || e.key === "X") { S.xray = !S.xray; render(); }
+  else if (e.key === "r" || e.key === "R") restart();
+});
+render();
+/* view switch and technical tables */
+(function () {
+  const vD = document.getElementById("vDemo"), vT = document.getElementById("vTech");
+  const pD = document.getElementById("paneDemo"), pT = document.getElementById("paneTech");
+  function show(tech, push) {
+    vD.setAttribute("aria-selected", String(!tech)); vT.setAttribute("aria-selected", String(tech));
+    pD.hidden = tech; pT.hidden = !tech;
+    if (push) { try { history.replaceState(null, "", tech ? "#technical" : "#demo"); } catch (e) {} window.scrollTo(0, 0); }
+  }
+  vD.addEventListener("click", () => show(false, true));
+  vT.addEventListener("click", () => show(true, true));
+  show(/^#t(echnical|-)/.test(location.hash), false);
+  pT.querySelectorAll(".toc a").forEach(a => a.addEventListener("click", e => {
+    e.preventDefault(); const t = document.querySelector(a.getAttribute("href"));
+    if (t) t.scrollIntoView({behavior: "smooth", block: "start"});
+  }));
+
+  const T = window.TECH; if (!T) return;
+  const f3 = v => v == null ? "–" : v.toFixed(3).replace("-", "−");
+  const sg = v => (v > 0 ? "+" : "") + f3(v);
+  const H = (cells, cls) => "<tr>" + cells.map((c, i) => `<th${cls && cls[i] ? ` class="${cls[i]}"` : ""}>${c}</th>`).join("") + "</tr>";
+  const R = (cells, cls, rc) => `<tr${rc ? ` class="${rc}"` : ""}>` + cells.map((c, i) => `<td${cls && cls[i] ? ` class="${cls[i]}"` : ""}>${c}</td>`).join("") + "</tr>";
+
+  const GROUPS = [["Defects in the table", ["missing_num", "missing_cat", "range_viol", "domain_viol", "cross_viol", "anomaly_rate", "iforest_rate", "exact_dup", "near_dup"]],
+    ["Cost of cleaning so far", ["rows_kept", "cells_changed", "dist_shift", "val_utility"]],
+    ["Episode context", ["last_action", "steps_left", "used_impute", "used_outlier", "used_dedup", "numeric_frac"]]];
+  let i = 0, h = H(["#", "Feature", "Meaning"]);
+  GROUPS.forEach(([g, ks]) => { h += `<tr class="grp"><td colspan="3">${g}</td></tr>`; ks.forEach(k => { h += R([i++, `<code>${k}</code>`, OBSN[k]]); }); });
+  document.getElementById("tObs").innerHTML = h;
+
+  const AK = ["impute_median", "impute_knn", "impute_mode", "impute_groupwise", "clip_conservative", "clip_moderate", "iforest_to_missing", "fix_typos", "rule_repair_linked", "dedup_exact", "dedup_near", "drop_violating_rows", "STOP"];
+  const DETAIL = {clip_conservative: "Clip to 3 × IQR", clip_moderate: "Clip to 1.5 × IQR", iforest_to_missing: "Isolation Forest flags → set to missing", impute_knn: "KNN imputation, k = 5"};
+  h = H(["ID", "Action", "What it does"]);
+  AK.forEach((k, j) => { h += R([j, `${NAME[k][0]}<br><code>${k}</code>`, DETAIL[k] || NAME[k][1]]); });
+  document.getElementById("tAct").innerHTML = h;
+
+  h = H(["Dataset", "α (quality)", "β (F1)", "λ (over-cleaning)", "c (step)"], [0, "n", "n", "n", "n"]);
+  [["Adult", "adult"], ["Breast Cancer", "bc"]].forEach(([n, d]) => { const w = T[d].weights; h += R([n, w.q, w.u, w.l, w.c], [0, "n", "n", "n", "n"]); });
+  document.getElementById("tW").innerHTML = h;
+  const ni = d => { const n = T[d].n_instances; return `${n.in_distribution + n.heldout_severity + n.heldout_mixture} (${n.in_distribution} training error rates, ${n.heldout_severity} at 15%, ${n.heldout_mixture} unseen mixture)`; };
+  document.getElementById("nA").textContent = ni("adult"); document.getElementById("nB").textContent = ni("bc");
+
+  const AG = [["tabular_q", "Tabular Q-learning"], ["dqn", "DQN"], ["double_dqn", "Double DQN"], ["dueling_dqn", "Dueling DQN"]];
+  const nc = [0, "n", "n", "n", "n"];
+  h = H(["Agent", "Adult: difference [95% CI]", "", "Breast Cancer: difference [95% CI]", ""], nc);
+  AG.forEach(([k, n]) => {
+    const a = T.adult.rq1[k], b = T.bc.rq1[k];
+    const v = x => x.ok ? '<span class="ok">supported</span>' : '<span class="no">not supported</span>';
+    h += R([n, `${sg(a.diff)} [${f3(a.lo)}, ${f3(a.hi)}]`, v(a), `${sg(b.diff)} [${f3(b.lo)}, ${f3(b.hi)}]`, v(b)], nc);
+  });
+  document.getElementById("tRQ1").innerHTML = h;
+
+  const LAB = {no_clean: "No cleaning", random: "Random moves", fixed_pipeline: "Hand-written pipeline", rule_based: "Rule-based policy", greedy: "Greedy (one step ahead)",
+    best_fixed_proxy: "Best fixed sequence (chosen by observable reward)", best_fixed_truth: "Best fixed sequence (chosen with answer key)", condition_specific: "Best sequence per error type (answer key)", tabular_q: "Tabular Q-learning", dqn: "DQN", double_dqn: "Double DQN", dueling_dqn: "Dueling DQN",
+    "dqn[no_q]": "No quality term", "dqn[no_u]": "No F1 term", "dqn[no_l]": "No over-cleaning penalty", "dqn[no_c]": "No step cost", "dqn[util_only]": "F1 term only", "dqn[oracle]": "Oracle reward (diagnostic)"};
+  const cols = [["repair_score", "Repair"], ["error_reduction", "Error removed"], ["false_mod_rate", "Correct changed"], ["retention", "Rows kept"], ["J", "J"]];
+  function table(id, d, keys) {
+    const cl = [0].concat(cols.map(() => "n"));
+    let x = H(["Method"].concat(cols.map(c => c[1])), cl);
+    keys.forEach(k => { const a = T[d].methods[k]; if (!a) return;
+      x += R([LAB[k]].concat(cols.map(c => f3(a[c[0]]))), cl, k === "dqn" ? "hl" : ""); });
+    document.getElementById(id).innerHTML = x;
+  }
+  const ALL = ["no_clean", "random", "fixed_pipeline", "rule_based", "greedy", "best_fixed_proxy", "best_fixed_truth", "condition_specific", "tabular_q", "dqn", "double_dqn", "dueling_dqn"];
+  const ABL = ["dqn", "dqn[no_q]", "dqn[no_u]", "dqn[no_l]", "dqn[no_c]", "dqn[util_only]", "dqn[oracle]"];
+  table("tAllA", "adult", ALL); table("tAllB", "bc", ALL); table("tAblA", "adult", ABL); table("tAblB", "bc", ABL);
+})();
+
+}
+</script>
+</body>
+</html>

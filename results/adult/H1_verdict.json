@@ -1,0 +1,52 @@
+{
+  "cs654_rq1": {
+    "tabular_q": {
+      "diff_mean": 0.08325714089640282,
+      "ci95": [
+        0.03263837735790481,
+        0.1342469926350792
+      ],
+      "n_pairs": 50,
+      "comparator": "best_fixed_truth",
+      "preservation": 0.9967801578124222,
+      "retention_minus_comparator": 0.000775862068965405,
+      "supported": true
+    },
+    "dqn": {
+      "diff_mean": 0.09328709076382409,
+      "ci95": [
+        0.04747458690163039,
+        0.13998407171318492
+      ],
+      "n_pairs": 50,
+      "comparator": "best_fixed_truth",
+      "preservation": 0.994905536485034,
+      "retention_minus_comparator": 0.0007586206896550429,
+      "supported": true
+    },
+    "double_dqn": {
+      "diff_mean": 0.0879863793207978,
+      "ci95": [
+        0.041535712945920365,
+        0.13444570616739665
+      ],
+      "n_pairs": 50,
+      "comparator": "best_fixed_truth",
+      "preservation": 0.9953599485085823,
+      "retention_minus_comparator": 0.0008448275862068533,
+      "supported": true
+    },
+    "dueling_dqn": {
+      "diff_mean": 0.0892611682412128,
+      "ci95": [
+        0.04286206800633477,
+        0.137992638743786
+      ],
+      "n_pairs": 50,
+      "comparator": "best_fixed_truth",
+      "preservation": 0.9959389804829625,
+      "retention_minus_comparator": 0.0010379310344824644,
+      "supported": true
+    }
+  }
+}
